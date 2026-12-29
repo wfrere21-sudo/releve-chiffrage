@@ -1,0 +1,11 @@
+{
+  "name": "releve-chiffrage-bureau",
+  "productName": "Releve et chiffrage",
+  "version": "1.0.0",
+  "private": true,
+  "depot": "wfrere21-sudo/releve-chiffrage",
+  "description": "Relevé et chiffrage, version PC : bâtiment complet en 3D et implantation du matériel",
+  "main": "principal.js",
+  "scripts": { "start": "electron .", "construire": "node construire.mjs" },
+  "devDependencies": { "@electron/packager": "20.3.1", "electron": "45.8.2" }
+}

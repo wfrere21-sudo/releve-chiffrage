@@ -1,0 +1,35 @@
+# Construit l'installateur Windows, l'essaie sur un vrai Windows, puis le met en téléchargement si la version est nouvelle.
+name: Logiciel PC
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['bureau/**', '.github/workflows/logiciel-pc.yml']
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run: { shell: pwsh, working-directory: bureau }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: choco install nsis -y --no-progress
+      - run: npm run construire
+        env: { MAKENSIS: 'C:\Program Files (x86)\NSIS\makensis.exe' }
+      - run: npm install --no-save playwright-core@1.56.1
+      - run: node essai.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: essai, path: bureau/sortie/essai, if-no-files-found: ignore }
+      - name: Mise en téléchargement
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $deja = gh release list --json tagName --jq '.[].tagName'
+          if ($deja -contains "v$v") { Write-Host "La version $v existe déjà."; exit 0 }
+          gh release create "v$v" "sortie/ReleveChiffrage-Installation-$v.exe" --target $env:GITHUB_SHA --title "Logiciel PC $v" --notes "Installateur pour Windows 10 et 11 (64 bits). Le fichier n'est pas signé : si Windows affiche « Windows a protégé votre ordinateur », choisissez « Informations complémentaires » puis « Exécuter quand même »."

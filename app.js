@@ -83,7 +83,7 @@ function suivi() {
 function toast(t, act) { const e = $('#toast'); e.innerHTML = `<div>${esc(t)}${act ? ` <button class="nu" style="color:inherit;text-decoration:underline" data-a="${act[0]}">${esc(act[1])}</button>` : ''}</div>`; clearTimeout(toast.t); toast.t = setTimeout(() => e.textContent = '', act ? 7000 : 4000); }
 /* Ne redessine pas sous les doigts : attend la fin de la saisie */
 const saisie = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && $('#vue').contains(document.activeElement);
-function doux() { if (E.vue === 'visite') return void majVis(); if (saisie()) attente = true; else rendre(true); }
+function doux() { if (E.vue === 'visite') return void majVis(); if (E.vue === 'bat' && maq?.g) return void setTimeout(doux, 800); if (saisie()) attente = true; else rendre(true); }
 document.addEventListener('focusout', () => setTimeout(() => { if (attente && !saisie()) rendre(true); }, 350));
 
 /* --- Thèmes --- */
@@ -156,13 +156,14 @@ async function remplir(p) {
 const champ = (n, k, o = {}) => `<label>${n}<input id="c-${k.replace(/\W/g, '-')}" data-p="${k}" value="${esc(o.v)}" ${o.n ? 'inputmode="decimal"' : ''} placeholder="${esc(o.ph || '')}" autocomplete="off">${o.x || ''}</label>`;
 const pil = (k, opts, v) => `<div class="pil" role="group">${opts.map(([a, b, c]) => `<button type="button" data-a="pil" data-k="${k}" data-v="${esc(a)}" ${c ? `data-c="${a}" style="--c:${c}"` : ''} aria-pressed="${Array.isArray(v) ? v.includes(a) : v === a}">${esc(b)}</button>`).join('')}</div>`;
 function rendre(garde) {
-  attente = false; if (Gestes.actif && !(E.vue === 'projet' && E.tab === 'solution' && /^(maq|reel)$/.test(E.mode))) Gestes.arreter(); const y = scrollY; if (maq) { maq.fin(); maq = null; } const plein = E.vue === 'visite' && !!E.p; document.documentElement.classList.toggle('plein', plein); if (!plein) coupeFlux();
+  attente = false; if (Gestes.actif && !(E.vue === 'projet' && E.tab === 'solution' && /^(maq|reel)$/.test(E.mode))) Gestes.arreter(); const y = scrollY; if (maq) { maq.fin(); maq = null; } const plein = /^(visite|bat)$/.test(E.vue) && !!E.p; document.documentElement.classList.toggle('large', E.vue === 'bat' && !!E.p); document.documentElement.classList.toggle('plein', plein); if (E.vue !== 'visite') coupeFlux();
   const p = E.p, t = $('#tete'), v = $('#vue');
   const ouverts = garde ? [...v.querySelectorAll('details[open][id]')].map(d => d.id) : [];
-  if (plein) { t.innerHTML = ''; v.innerHTML = vVisite(p); declencheur(); majVis(); }
+  if (plein && E.vue === 'bat') { t.innerHTML = ''; v.innerHTML = '<div class="bat"></div>'; maq = new Atelier($('.bat', v), p); }
+  else if (plein) { t.innerHTML = ''; v.innerHTML = vVisite(p); declencheur(); majVis(); }
   else if (E.vue === 'projet' && p) {
     const f = { besoin: !!p.besoin, photos: p.pieces.some(x => x.photos.length || x.L), solution: !!p.sol, devis: !!p.sol, dossiers: !!p.sol };
-    t.innerHTML = `<div class="barre"><button class="nu" data-a="accueil">Chantiers</button><b>${esc(p.client || 'Nouveau chantier')}</b></div><nav class="ligne" aria-label="Étapes">${TABS.map(([k, n]) => `<button data-a="tab" data-v="${k}" class="${f[k] ? 'fait' : ''}" ${E.tab === k ? 'aria-current="step"' : ''}>${n}</button>`).join('')}</nav>`;
+    t.innerHTML = `<div class="barre"><button class="nu" data-a="accueil">Chantiers</button><b>${esc(p.client || 'Nouveau chantier')}</b><button class="nu" data-a="bati">Bâtiment 3D</button></div><nav class="ligne" aria-label="Étapes">${TABS.map(([k, n]) => `<button data-a="tab" data-v="${k}" class="${f[k] ? 'fait' : ''}" ${E.tab === k ? 'aria-current="step"' : ''}>${n}</button>`).join('')}</nav>`;
     v.innerHTML = ({ besoin: vBesoin, photos: vPhotos, solution: vSolution, devis: vDevis, dossiers: vDossiers })[E.tab](p);
     if (E.tab === 'photos') montrerPhotos(); majMic(); if (E.tab === 'solution' && p.sol) scene(p);
   } else {
@@ -345,7 +346,7 @@ for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, () 
 async function enregistrer(filename, data) { dl ??= await window.claude?.use?.('downloads'); if (!dl) return toast("L'enregistrement de fichiers n'est pas disponible dans cet affichage."); try { await dl.save({ filename, data }); toast('Fichier enregistré.'); } catch (e) { console.warn(e); toast("Le fichier n'a pas été enregistré."); } }
 const nomF = p => (p.client || 'chantier').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 40) || 'chantier';
 /* Copie complète : passe d'une installation à l'autre. Chantiers les plus récents conservés à la reprise. */
-const pdfDe = d => Object.values(d || {}).flatMap(f => arr(f?.pdf).map(x => x.id)), idsPhotos = p => [...new Set([...arr(p.pieces).flatMap(x => [...arr(x.photos), ...Object.values(x.murs || {}), ...arr(x.meub).map(f => f.ph?.id)]), ...pdfDe(p.docs)].filter(x => typeof x === 'string' && x))];
+const pdfDe = d => Object.values(d || {}).flatMap(f => arr(f?.pdf).map(x => x.id)), idsPhotos = p => [...new Set([...Object.values(p.bat?.fond || {}).map(f => f.ph), ...arr(p.pieces).flatMap(x => [...arr(x.photos), ...Object.values(x.murs || {}), ...arr(x.meub).map(f => f.ph?.id)]), ...pdfDe(p.docs)].filter(x => typeof x === 'string' && x))];
 const en64 = async b => { const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
 async function sauvegarder() {
   await ecrire(); const l = E.liste.filter(p => !p.supprime), t = [`{"format":"releve-chiffrage","v":1,"projets":${JSON.stringify(l)},"regl":${JSON.stringify(E.regl)},"photos":{`]; let n = 0; toast('Préparation de la copie.');
@@ -434,7 +435,8 @@ const ACT = {
   theme(d) { E.regl.theme = d.v; habillage(); sauverRegl(); rendre(true); },
   accueil() { E.vue = 'accueil'; E.p = null; rendre(); }, cat() { E.vue = 'cat'; rendre(); }, regl() { E.vue = 'regl'; rendre(); },
   nouveau() { E.p = nouveau(); E.vue = 'projet'; E.tab = 'besoin'; E.pi = 0; rendre(); }, exemple() { E.p = exemple(); E.vue = 'projet'; E.tab = 'solution'; E.pi = 0; sauver(); rendre(); },
-  ouvrir(d) { E.p = E.liste.find(p => p.id === d.v); E.vue = 'projet'; E.pi = 0; E.sel = null; E.tab = E.p.sol ? 'solution' : 'besoin'; rendre(); }, tab(d) { E.tab = d.v; rendre(); },
+  bati() { E.vue = 'bat'; Bati.sel = E.sel ? { t: 'e', id: E.sel } : null; rendre(); }, finBati() { E.vue = 'projet'; E.sel = null; E.pi = Math.min(E.pi, E.p.pieces.length - 1); if (!E.p.sol && E.tab === 'solution') E.tab = 'photos'; rendre(); },
+  ouvrir(d) { E.p = E.liste.find(p => p.id === d.v); E.vue = 'projet'; E.pi = 0; E.sel = null; E.tab = E.p.sol ? 'solution' : 'besoin'; if (window.Bureau) { Bati.sel = null; E.vue = 'bat'; } rendre(); }, tab(d) { E.tab = d.v; rendre(); },
   suppr(d) { supprime = E.liste.find(p => p.id === d.v); supprime.supprime = true; sauver(supprime); rendre(true); toast('Chantier supprimé.', ['retablir', 'Annuler']); }, retablir() { if (supprime) { delete supprime.supprime; sauver(supprime); rendre(true); $('#toast').textContent = ''; } },
   mode(d) { E.mode = d.v; if (d.m) E.cote = d.m; vueCam = null; rendre(true); }, angle(d) { maq?.vue(+d.v); }, zoom(d) { maq?.zoom(+d.v); }, ph(d) { E.ph = d.v; if (maq) { maq.fin(); maq = null; } rendre(true); }, gros() { maq?.gros(E.sel); $('.scene').scrollIntoView(); }, reperes(d, b) { optR.reperes = !optR.reperes; b.setAttribute('aria-pressed', optR.reperes); scene(E.p, true); },
   tirage() { if (!Photo.vue) cliche(); }, optP(d, b) { optP[d.v] = !optP[d.v]; b.setAttribute('aria-pressed', optP[d.v]); maq.z = optP; maq.dessiner(); },
@@ -477,7 +479,7 @@ async function demarrer(h) {
   try { E.liste = await st('projets', 'all') || []; const r = await st('regl', 'get', 'r'); if (r) E.regl = { ...REGL0, ...r }; } catch (e) { console.warn(e); } habillage();
   for (const x of E.liste) if (x.supprime && x.pieces?.some(c => c.photos.length || Object.keys(c.murs || {}).length)) { for (const c of x.pieces) { for (const f of [...c.photos, ...Object.values(c.murs || {})]) st('photos', 'del', f).catch(() => {}); c.photos = []; c.murs = {}; } st('projets', 'put', x.id, plat(x)).catch(() => {}); }
   let v = h?.vue ? h : null; try { v ??= JSON.parse(localStorage.getItem('rc-vue')); } catch {}
-  const p = E.liste.find(x => x.id === v?.id && !x.supprime); if (p) { E.p = p; E.vue = v.vue === 'visite' ? 'visite' : 'projet'; E.tab = TABS.some(t => t[0] === v.tab) ? v.tab : 'besoin'; if (/^(plan|maq|reel|photo)$/.test(v.mode)) E.mode = v.mode; } else if (['cat', 'regl'].includes(v?.vue)) E.vue = v.vue;
+  const p = E.liste.find(x => x.id === v?.id && !x.supprime); if (p) { E.p = p; E.vue = /^(visite|bat)$/.test(v.vue) ? v.vue : 'projet'; E.tab = TABS.some(t => t[0] === v.tab) ? v.tab : 'besoin'; if (/^(plan|maq|reel|photo)$/.test(v.mode)) E.mode = v.mode; } else if (['cat', 'regl'].includes(v?.vue)) E.vue = v.vue;
   rendre(); if (E.vue === 'visite' && /^(oui|attente)$/.test(memo('rc-cam'))) viseur(true); const u = window.claude?.use; if (!u) return;
   u('sample').then(async s => { sample = s; if (s && (await s.limits().catch(() => null))?.webSearch) { E.web = true; if (E.tab === 'dossiers' && E.vue === 'projet') doux(); } }); u('downloads').then(d => dl = d);
   u('dictation').then(d => { dictPret = true; if (!d) return; dict = d; d.onFinal(({ text }) => ajoutVoix(text)); d.onPartial(({ text }) => partiel(text)); d.onState(({ state }) => { E.ecoute = state !== 'idle'; majMic(); }); }, () => { dictPret = true; });

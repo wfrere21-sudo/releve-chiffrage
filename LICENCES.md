@@ -1,6 +1,8 @@
 # Composants tiers
 
-- three.js, OrbitControls, three-mesh-bvh, three-gpu-pathtracer : MIT
+- pdf.js (pdfjs-dist) : Apache 2.0
+- Electron (logiciel PC) : MIT ; Chromium : licences jointes au logiciel
+- three.js, OrbitControls, GLTFExporter, three-mesh-bvh, three-gpu-pathtracer : MIT
 - MediaPipe Tasks Vision et modèle Hand Landmarker (Google) : Apache 2.0. `gestes/vision.js` est modifié : envoi des statistiques d'usage supprimé.
 - SDK Anthropic, jsPDF, jsPDF-AutoTable, pdf-lib : MIT. JSZip : MIT ou GPLv3
 - oidn-web et poids Open Image Denoise : voir leurs projets respectifs (Apache 2.0 pour Open Image Denoise)

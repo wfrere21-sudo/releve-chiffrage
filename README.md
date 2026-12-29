@@ -16,6 +16,12 @@ Avec un compte GitHub gratuit, Pages demande un dépôt **public**. Ce dépôt n
 2. **Partager**, puis **Sur l'écran d'accueil**.
 3. Ouvrir l'application depuis son icône, **puis** saisir les accès dans **Réglages** : l'application installée n'a pas la même mémoire que Safari.
 
+## Logiciel pour PC
+
+L'installateur Windows se télécharge dans la rubrique « Releases » du dépôt. Il contient l'application et s'ouvre dans sa propre fenêtre. Pour retrouver les chantiers du téléphone : Réglages, puis le code de liaison.
+
+Le dossier `bureau/` contient le logiciel. Pour sortir une nouvelle version, augmentez `version` dans `bureau/package.json` (et `package-lock.json`) : GitHub construit l'installateur, l'essaie sur Windows et le met en téléchargement. Sur place : `cd bureau`, `npm ci`, `npm run construire` (NSIS requis).
+
 ## Synchronisation
 
 Les chantiers, photos et réglages vont dans un **second dépôt, privé**.
