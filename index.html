@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Relevé et chiffrage</title>
+<meta name="description" content="Relevé, étude et chiffrage de travaux électriques et courants faibles.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data: https://api.anthropic.com https://api.github.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chiffrage">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icones/180.png">
+<link rel="icon" type="image/png" href="icones/192.png">
+<link href="polices.css" rel="stylesheet">
+<link href="style.css" rel="stylesheet">
+<script>try{document.documentElement.dataset.gamme=localStorage.getItem("rc-gamme")||"graphite"}catch{}</script>
+</head>
+<body>
+<header id="tete"></header>
+<div id="suivi" role="status" aria-live="polite"></div>
+<main id="vue"><section class="band"><h1>Relevé et chiffrage</h1><p>Ouverture de vos chantiers…</p></section></main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="importmap">{"imports":{"three":"./vendor/modules/three.js","three-gpu-pathtracer":"./vendor/modules/pathtracer.js","oidn-web":"./vendor/modules/oidn.js"}}</script>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="catalogue.js"></script>
+<script src="implant.js"></script>
+<script src="scene.js"></script>
+<script src="matieres.js"></script>
+<script src="mobilier.js"></script>
+<script src="objets.js"></script>
+<script src="marques.js"></script>
+<script src="normes.js"></script>
+<script src="produits.js"></script>
+<script src="rendu.js"></script>
+<script src="photo.js"></script>
+<script src="gestes.js"></script>
+<script src="plan.js"></script>
+<script src="ia.js"></script>
+<script src="schemas.js"></script>
+<script src="dossiers.js"></script>
+<script src="plateforme.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
