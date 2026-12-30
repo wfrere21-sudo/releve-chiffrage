@@ -1,5 +1,7 @@
 /* Maquette 3D d'une pièce. Repère : x de gauche (D) à droite (B), y du fond (A) vers l'entrée (C), z hauteur. */
 const lin = c => new THREE.Color(c).convertSRGBToLinear();
+/* Rend toute la mémoire graphique d'un groupe retiré de la scène */
+function jeter(g) { g?.traverse(o => { o.geometry?.dispose(); if (o.material) for (const m of [].concat(o.material)) { for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'bumpMap', 'emissiveMap', 'alphaMap']) m[k]?.dispose(); m.dispose(); } }); }
 class Maquette {
   constructor(el, cb = {}) {
     this.el = el; this.cb = cb; this.opt = { zones: true, cables: true, meubles: true };
@@ -11,6 +13,8 @@ class Maquette {
     this.sol = new THREE.DirectionalLight(0xffffff, .42); this.sol.castShadow = true; this.sol.shadow.mapSize.set(1024, 1024); this.s.add(this.sol, this.sol.target);
     { const e = new THREE.Scene(), pm = new THREE.PMREMGenerator(r), b = (c, y, h) => { const m = new THREE.Mesh(new THREE.BoxGeometry(8, h, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(c, c, c), side: THREE.DoubleSide })); m.position.y = y; e.add(m); }; e.background = new THREE.Color(.42, .42, .43); b(1.6, 5, .1); b(.28, -3, .1); this.envM = pm.fromScene(e, .04); this.s.environment = this.envM.texture; pm.dispose(); }
     this.ctl = new THREE.OrbitControls(this.cam, r.domElement); this.ctl.maxPolarAngle = 1.54; this.ctl.addEventListener('change', () => this.dess());
+    /* carte graphique réinitialisée par le système : la vue se redessine au lieu de rester noire */
+    r.domElement.addEventListener('webglcontextlost', e => e.preventDefault()); r.domElement.addEventListener('webglcontextrestored', () => { if (!this.finie) this.cb.perdu?.(); });
     this.ray = new THREE.Raycaster(); this.tex = new Map();
     this.ro = new ResizeObserver(() => this.taille()); this.ro.observe(el);
     const c = r.domElement;
@@ -36,7 +40,7 @@ class Maquette {
   }
   /* d : {pc, eq:[{e,c,rep}], traces, textures:{A:canvas}} */
   montre(d, garde) {
-    if (this.g) { this.s.remove(this.g); this.g.traverse(o => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }); }
+    if (this.g) { this.s.remove(this.g); jeter(this.g); }
     this.pc = d.pc; Object.assign(this, dims(d.pc)); const { L, P, H } = this, g = this.g = new THREE.Group(); this.d = d; this.pick = []; this.s.add(g);
     this.sol.position.set(-L * .4, H * 3 + 3, P * .5); const sc = this.sol.shadow.camera, R = Math.max(L, P); sc.left = sc.bottom = -R; sc.right = sc.top = R; sc.far = H * 3 + R * 3 + 10; sc.updateProjectionMatrix(); this.sol.shadow.bias = -.002;
     const hex = (c, x) => /^#[0-9a-f]{6}$/i.test(c || '') ? c : x, co = d.pc.coul || {}, cm = hex(co.murs, '#f1eee8'), cs = hex(co.sol, '#cfc6b8');
@@ -132,7 +136,7 @@ class Maquette {
     const k = this.r.getPixelRatio(); this.r.setPixelRatio(1); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.r.setClearColor(0xffffff, 1);
     this.montre0 = true; const t = this.taille; this.taille = () => {}; this.montre(d); this.dess(true); this.taille = t; const u = this.r.domElement.toDataURL('image/jpeg', .88); this.r.setClearColor(0, 0); this.r.setPixelRatio(k); return u;
   }
-  fin() { this.ro.disconnect(); this.ctl.dispose(); this.r.dispose(); this.r.forceContextLoss(); this.r.domElement.remove(); }
+  fin() { cancelAnimationFrame(this.f); this.finie = true; this.ro.disconnect(); this.ctl.dispose(); jeter(this.s); this.envM?.dispose(); Matieres.liberer(); this.r.dispose(); this.r.forceContextLoss(); this.r.domElement.remove(); }
 }
 /* Redresse le mur cadré par 4 points (hg, hd, bd, bg en 0..1) vers une texture à plat */
 function redresser(img, q, rapport) {

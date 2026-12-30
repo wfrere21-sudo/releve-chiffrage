@@ -59,7 +59,7 @@ const etatB = p => JSON.stringify({ x: p.pieces, b: p.bat, q: p.sol?.eq || null 
 /* --- Vue 3D du bâtiment entier, sur la base de la maquette d'une pièce --- */
 class Volume extends Maquette {
   construire(p, cat, rep) {
-    this.p = p; this.cat = cat; this.rep = rep; this.B?.traverse(o => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }); if (this.B) this.s.remove(this.B);
+    this.p = p; this.cat = cat; this.rep = rep; if (this.B) { this.s.remove(this.B); jeter(this.B); } this.r.shadowMap.autoUpdate = false; this.r.shadowMap.needsUpdate = true;
     this.B = new THREE.Group(); this.s.add(this.B); this.loc = []; this.pick = []; this.murs = {}; const act = Bati.tous ? p.pieces : p.pieces.filter(x => x.bat.n === Bati.niv), [x0, y0, x1, y1] = cadreB(act.length ? act : p.pieces), niv = [...p.bat.niv].sort((a, b) => a.z - b.z);
     this.c0 = [(x0 + x1) / 2, (y0 + y1) / 2]; this.zn = Object.fromEntries(niv.map((n, i) => [n.id, Bati.tous ? n.z - niv[0].z + (Bati.eclate ? i * 3.5 : 0) : 0])); const hs = act.map(x => this.zn[x.bat.n] + dims(x).H); this.dimT = { L: Math.max(3, x1 - x0), P: Math.max(3, y1 - y0), H: Math.max(2.5, ...hs) };
     act.forEach(pc => this.local(pc)); if (this.opt.cables) this.liens(act); const { L, P, H } = this.dimT; Object.assign(this, this.dimT); this.pc = act[0] || { nom: '' };
@@ -69,8 +69,8 @@ class Volume extends Maquette {
   /* se place dans le repère d'une pièce, pour réutiliser équipements, câbles et champs de la maquette */
   dans(q, f) { const s = [this.g, this.pc, this.L, this.P, this.H]; this.pc = q.pc; Object.assign(this, dims(q.pc)); this.g = q.eq; f(); [this.g, this.pc, this.L, this.P, this.H] = s; }
   local(pc) {
-    const i = this.p.pieces.indexOf(pc), { L, P, H } = dims(pc), d = dimB(pc), G = new THREE.Group(), on = Bati.sel?.t === 'p' && Bati.sel.id === pc.id; G.position.set(pc.bat.x + d.l / 2 - this.c0[0], this.zn[pc.bat.n], pc.bat.y + d.p / 2 - this.c0[1]); G.rotation.y = -pc.bat.r * Math.PI / 180; this.B.add(G);
-    const hex = (c, x) => /^#[0-9a-f]{6}$/i.test(c || '') ? c : x, cm = hex(pc.coul?.murs, '#f1eee8'), cs = hex(pc.coul?.sol, '#cfc6b8'), q = { i, pc, G, eq: null, sols: null }; this.loc.push(q);
+    const i = this.p.pieces.indexOf(pc), { L, P, H } = dims(pc), d = dimB(pc), G = new THREE.Group(), on = Bati.sel?.t === 'p' && Bati.sel.id === pc.id, hauts = []; G.position.set(pc.bat.x + d.l / 2 - this.c0[0], this.zn[pc.bat.n], pc.bat.y + d.p / 2 - this.c0[1]); G.rotation.y = -pc.bat.r * Math.PI / 180; this.B.add(G);
+    const hex = (c, x) => /^#[0-9a-f]{6}$/i.test(c || '') ? c : x, cm = hex(pc.coul?.murs, '#f1eee8'), cs = hex(pc.coul?.sol, '#cfc6b8'), q = { i, pc, G, eq: null, hauts }; this.loc.push(q);
     const sol = new THREE.Mesh(new THREE.PlaneGeometry(L, P), this.mat(cs, { side: THREE.DoubleSide, ...(on ? { emissive: new THREE.Color(0x10304a) } : {}) })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; sol.userData = { pi: i, sol: 1 }; G.add(sol); q.sol = sol; q.murs = [];
     for (const [n, l, x, z, r] of [['A', L, 0, -P / 2, 0], ['B', P, L / 2, 0, -Math.PI / 2], ['C', L, 0, P / 2, Math.PI], ['D', P, -L / 2, 0, Math.PI / 2]]) {
       const w = new THREE.Group(); w.position.set(x, 0, z); w.rotation.y = r; G.add(w); const S = new THREE.Shape(); S.moveTo(-l / 2, 0); S.lineTo(l / 2, 0); S.lineTo(l / 2, H); S.lineTo(-l / 2, H); S.closePath(); const X = u => 'AB'.includes(n) ? u - l / 2 : l / 2 - u, pc_ = percees(this.p, pc, n);
@@ -80,13 +80,18 @@ class Volume extends Maquette {
         else if (o.type === 'porte') { const pv = new THREE.Group(); pv.position.set(u, 0, -.02); const f = pan(lw / 2, cy, lw - .02, lh, '#a98a68', 0); w.remove(f); pv.add(f); pv.rotation.y = -.35; w.add(pv); } }
       const ext = !voisins(this.p, pc, n).length, ep = this.p.bat.ep, geo = Bati.plein ? new THREE.ExtrudeGeometry(S, { depth: ext ? ep : ep / 2, bevelEnabled: false }) : new THREE.ShapeGeometry(S), t = pc.murs?.[n] && texCache.get(pc.murs[n]), m = this.mat(t && !Bati.plein ? 0xffffff : cm); if (t && !Bati.plein) { m.map = new THREE.CanvasTexture(t); m.map.encoding = THREE.sRGBEncoding; m.map.repeat.set(1 / l, 1 / H); m.map.offset.set(.5, 0); }
       const pl = new THREE.Mesh(geo, m); if (Bati.plein) pl.position.z = -(ext ? ep : ep / 2); pl.receiveShadow = true; pl.castShadow = Bati.plein; pl.userData = { pi: i, mur: n }; w.add(pl); q.murs.push(pl);
-      if (!Bati.plein) { const e = ext ? ep : ep / 2, c = new THREE.Mesh(new THREE.PlaneGeometry(l + 2 * e, e), this.mat(on ? '#2f7fb8' : '#5b5f67', { side: THREE.DoubleSide })); c.rotation.x = -Math.PI / 2; c.position.set(0, H, -e / 2); w.add(c); }
+      if (!Bati.plein) { const e = ext ? ep : ep / 2, c = new THREE.Mesh(new THREE.PlaneGeometry(l + 2 * e, e), this.mat(on ? '#2f7fb8' : '#5b5f67', { side: THREE.DoubleSide })); c.rotation.x = -Math.PI / 2; c.position.set(0, H, -e / 2); w.add(c); hauts.push(c); }
     }
     if (this.opt.meubles) for (const f of arr(pc.meub)) { const e = emprise(f, pc), m = meuble(f, e.l, e.p, e.h); if (e.t === 'autre' && !m.children.length) { const b = this.boite(e.l, e.h, e.p, '#b9b2a6', { transparent: true, opacity: .4 }); b.position.y = e.h / 2; m.add(b); } m.position.set(e.x - L / 2, e.z, e.y - P / 2); m.rotation.y = e.rot * Math.PI / 180; m.traverse(o => { o.userData = { pi: i, meu: f.id }; }); G.add(m); }
     this.materiel(q);
   }
+  /* Changement de sélection : seules les couleurs et les repères concernés bougent, le bâtiment n'est pas reconstruit */
+  marquer(rep) {
+    this.rep = rep; const s = Bati.sel, e = s?.t === 'e' ? s.id : null; for (const q of this.loc) { const on = s?.t === 'p' && s.id === q.pc.id; q.sol.material.emissive.setHex(on ? 0x10304a : 0); for (const h of q.hauts) h.material.color.copy(lin(on ? '#2f7fb8' : '#5b5f67')); }
+    if (e !== this.eSel) for (const q of this.loc) if (arr(this.p.sol?.eq).some(x => x.piece === q.i && (x.id === e || x.id === this.eSel))) this.materiel(q); this.eSel = e; this.dess();
+  }
   materiel(q) {
-    if (q.eq) { q.G.remove(q.eq); q.eq.traverse(o => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }); this.pick = this.pick.filter(o => o.userData.pi !== q.i); } q.eq = new THREE.Group(); q.G.add(q.eq); const n = this.pick.length;
+    this.r.shadowMap.needsUpdate = true; if (q.eq) { q.G.remove(q.eq); jeter(q.eq); this.pick = this.pick.filter(o => o.userData.pi !== q.i); } q.eq = new THREE.Group(); q.G.add(q.eq); const n = this.pick.length;
     this.dans(q, () => { if (this.opt.cables) for (const t of traces(this.p, this.cat, q.i)) this.cable(t); for (const e of arr(this.p.sol?.eq)) { const c = this.cat.get(e.ref); if (e.piece === q.i && c?.forme) this.equip({ e, c, rep: this.rep[e.id] || '', sel: Bati.sel?.t === 'e' && Bati.sel.id === e.id }); } }); const z = borne(Math.max(this.dimT.L, this.dimT.P) * .038, .26, .9); for (const o of this.pick.slice(n)) { o.userData.pi = q.i; if (o.isSprite) o.scale.set(z * 1.78, z, 1); }
   }
   liens(act) { this.p.pieces.forEach((pc, i) => { if (!act.includes(pc) || !arr(this.p.sol?.eq).some(e => e.piece === i && this.cat.get(e.ref)?.cab)) return; const l = liaison(this.p, this.cat, i); if (!l || !(l.n[1] in this.zn) || (!Bati.tous && l.n[1] !== Bati.niv)) return; const z = n => this.zn[n] + .06, ha = z(l.n[0]) + dims(pc).H, hb = z(l.n[1]) + l.zb - this.p.bat.niv.find(n => n.id === l.n[1]).z, V = (x, h, y) => new THREE.Vector3(x - this.c0[0], h, y - this.c0[1]), g = new THREE.BufferGeometry().setFromPoints([V(l.A.x, ha, l.A.y), V(l.B.x, ha, l.A.y), V(l.B.x, ha, l.B.y), V(l.B.x, hb, l.B.y)]), m = new THREE.Line(g, new THREE.LineDashedMaterial({ color: lin('#c9640a'), dashSize: .25, gapSize: .14 })); m.computeLineDistances(); this.B.add(m); }); }
@@ -120,6 +125,8 @@ class Atelier {
     w(this.sv, 'wheel', e => { e.preventDefault(); const r = this.sv.getBoundingClientRect(); this.zoom(Math.exp(-e.deltaY * .0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false }); w(this.sv, 'dblclick', e => { const q = this.sousPiece(this.pos(e)); if (q) this.action('detail', { i: this.p.pieces.indexOf(q), v: 'plan' }); });
     this.ro = new ResizeObserver(() => { this.dessiner(); }); this.ro.observe(this.sv); this.tout();
   }
+  /* données reçues d'un autre appareil : même atelier, même vue, contenu à jour */
+  recharger() { preparerBati(this.p); this._c = null; if (!this.p.bat.niv.some(n => n.id === Bati.niv)) Bati.niv = this.p.bat.niv[0].id; this.sig = this.p.solSig === (this.p.sol ? signature(this.p) : 0); if (!this.sel()) Bati.sel = null; this.tout(); }
   fin() { for (const f of this.off) f(); this.ro.disconnect(); this.vol?.fin(); this.mort = true; }
   get cat() { return this._c ??= catalogue(E.regl, this.p); }
   ici() { return this.p.pieces.filter(x => x.bat.n === Bati.niv); }
@@ -132,8 +139,8 @@ class Atelier {
   tout() { if (this.mort) return; this.rep = reperes(this.p, this.cat); this.entete(); this.palette(); this.dessiner(); this.volume(); this.fiche(); }
   async volume() {
     const b = $('.bv', this.el); b.dataset.v = Bati.vue; if (Bati.vue === 'plan') { this.vol?.fin(); this.vol = null; return; } const n = this.nv = (this.nv || 0) + 1;
-    try { for (const pc of this.p.pieces) { await Matieres.charger(pc).catch(() => 0); await textures(pc).catch(() => 0); } if (n !== this.nv || this.mort) return; if (!this.vol) { this.vol = new Volume($('#b-vol', this.el), { choisir: s => this.choisir(s), debut: () => this.retenir(), bouger: (e, t) => { this.vers(e, t); this.vivant(e); }, fin: e => { this.contact(e); this.info(''); this.valider(); }, poser: t => this.poser(t) }); this.vol.r.domElement.addEventListener('click', e => this.vol.clic(e)); }
-      this.vol.opt = Bati.opt; this.vol.construire(this.p, this.cat, this.rep); } catch (e) { console.warn(e); $('#b-vol', this.el).innerHTML = '<p class="band">La vue 3D ne peut pas s’afficher sur cet appareil. Le plan reste utilisable.</p>'; this.vol = null; }
+    try { for (const pc of this.p.pieces) { await Matieres.charger(pc).catch(() => 0); await textures(pc).catch(() => 0); } if (n !== this.nv || this.mort) return; if (!this.vol) { this.vol = new Volume($('#b-vol', this.el), { choisir: s => this.choisir(s), perdu: () => { if (this.vol) this.vol.cle = null; this.volume(); }, debut: () => this.retenir(), bouger: (e, t) => { this.vers(e, t); this.vivant(e); }, fin: e => { this.contact(e); this.info(''); this.valider(); }, poser: t => this.poser(t) }); this.vol.r.domElement.addEventListener('click', e => this.vol.clic(e)); }
+      this.vol.opt = Bati.opt; const k = etatB(this.p) + JSON.stringify([Bati.niv, Bati.tous, Bati.eclate, Bati.plein, Bati.opt, this.p.lots]); if (k === this.vol.cle && this.vol.loc.every(q => q.pc === this.p.pieces[q.i])) return this.vol.marquer(this.rep); this.vol.cle = null; this.vol.construire(this.p, this.cat, this.rep); this.vol.eSel = Bati.sel?.t === 'e' ? Bati.sel.id : null; this.vol.cle = k; } catch (e) { console.warn(e); $('#b-vol', this.el).innerHTML = '<p class="band">La vue 3D ne peut pas s’afficher sur cet appareil. Le plan reste utilisable.</p>'; this.vol = null; }
   }
   entete() {
     const H = Bati.h.get(this.p), seg = [['plan', 'Plan'], ['trois', '3D'], ['deux', 'Les deux']], bt = (k, n, on) => `<button data-b="${k}" ${on == null ? '' : `aria-pressed="${on}"`}>${n}</button>`, t = Bati.vue !== 'plan';

@@ -83,7 +83,7 @@ function suivi() {
 function toast(t, act) { const e = $('#toast'); e.innerHTML = `<div>${esc(t)}${act ? ` <button class="nu" style="color:inherit;text-decoration:underline" data-a="${act[0]}">${esc(act[1])}</button>` : ''}</div>`; clearTimeout(toast.t); toast.t = setTimeout(() => e.textContent = '', act ? 7000 : 4000); }
 /* Ne redessine pas sous les doigts : attend la fin de la saisie */
 const saisie = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && $('#vue').contains(document.activeElement);
-function doux() { if (E.vue === 'visite') return void majVis(); if (E.vue === 'bat' && maq?.g) return void setTimeout(doux, 800); if (saisie()) attente = true; else rendre(true); }
+function doux() { if (E.vue === 'visite') return void majVis(); if (E.vue === 'bat' && (maq?.g || maq?.vol?.drag)) return void setTimeout(doux, 800); if (saisie()) attente = true; else rendre(true); }
 document.addEventListener('focusout', () => setTimeout(() => { if (attente && !saisie()) rendre(true); }, 350));
 
 /* --- Thèmes --- */
@@ -156,7 +156,7 @@ async function remplir(p) {
 const champ = (n, k, o = {}) => `<label>${n}<input id="c-${k.replace(/\W/g, '-')}" data-p="${k}" value="${esc(o.v)}" ${o.n ? 'inputmode="decimal"' : ''} placeholder="${esc(o.ph || '')}" autocomplete="off">${o.x || ''}</label>`;
 const pil = (k, opts, v) => `<div class="pil" role="group">${opts.map(([a, b, c]) => `<button type="button" data-a="pil" data-k="${k}" data-v="${esc(a)}" ${c ? `data-c="${a}" style="--c:${c}"` : ''} aria-pressed="${Array.isArray(v) ? v.includes(a) : v === a}">${esc(b)}</button>`).join('')}</div>`;
 function rendre(garde) {
-  attente = false; if (Gestes.actif && !(E.vue === 'projet' && E.tab === 'solution' && /^(maq|reel)$/.test(E.mode))) Gestes.arreter(); const y = scrollY; if (maq) { maq.fin(); maq = null; } const plein = /^(visite|bat)$/.test(E.vue) && !!E.p; document.documentElement.classList.toggle('large', E.vue === 'bat' && !!E.p); document.documentElement.classList.toggle('plein', plein); if (E.vue !== 'visite') coupeFlux();
+  attente = false; if (garde && E.vue === 'bat' && maq instanceof Atelier && maq.p === E.p) return maq.recharger(); if (Gestes.actif && !(E.vue === 'projet' && E.tab === 'solution' && /^(maq|reel)$/.test(E.mode))) Gestes.arreter(); const y = scrollY; if (maq) { maq.fin(); maq = null; } const plein = /^(visite|bat)$/.test(E.vue) && !!E.p; document.documentElement.classList.toggle('large', E.vue === 'bat' && !!E.p); document.documentElement.classList.toggle('plein', plein); if (E.vue !== 'visite') coupeFlux();
   const p = E.p, t = $('#tete'), v = $('#vue');
   const ouverts = garde ? [...v.querySelectorAll('details[open][id]')].map(d => d.id) : [];
   if (plein && E.vue === 'bat') { t.innerHTML = ''; v.innerHTML = '<div class="bat"></div>'; maq = new Atelier($('.bat', v), p); }

@@ -82,7 +82,7 @@ class Rendu extends Maquette {
     const plan = (l, p, m, y, r) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(l, p), m); o.rotation.x = r; o.position.y = y; o.receiveShadow = true; this.fixe.add(o); };
     const uni = (k, c, l, h, o) => Matieres.faire(k, c, l, h, o) || S(texture({ chevron: 'parquet', tomette: 'carrelage', peint: 'enduit', brique: 'enduit' }[k] || k, c, [l / MAT[k].m, h / MAT[k].m]), { roughness: .7 });
     const ks = Matieres.sol(pc); plan(L, P, uni(ks, this.cs, L, P, /parquet|chevron|carrelage/.test(ks) ? { clearcoat: .12, clearcoatRoughness: .28, envMapIntensity: .55 } : {}), 0, -Math.PI / 2);
-    const kp = Matieres.plaf(pc), mp = uni(kp, kp === 'beton' ? '#c9c9c5' : '#f3f3f0', L, P); if (kp === 'dalles60') for (const m of [mp.map, mp.normalMap, mp.roughnessMap]) m?.offset.set(0, 1 - (P / 3.6 % 1)); plan(L, P, mp, H, Math.PI / 2);
+    const kp = Matieres.plaf(pc), mp = uni(kp, kp === 'beton' ? '#c9c9c5' : '#f3f3f0', L, P); if (kp === 'dalles60') for (const k of ['map', 'normalMap', 'roughnessMap']) if (mp[k]) { mp[k] = mp[k].clone(); mp[k].needsUpdate = true; mp[k].offset.set(0, 1 - (P / 3.6 % 1)); }; plan(L, P, mp, H, Math.PI / 2);
     this.murs = {};
     for (const n of 'ABCD') {
       const { l, w } = this.mur(n), t = d.textures?.[n]; let m; if (t) { const x = new THREE.CanvasTexture(t); x.encoding = THREE.sRGBEncoding; m = S(x, { roughness: .85 }); }

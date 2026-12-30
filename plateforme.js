@@ -129,6 +129,8 @@ ${gh.jeton ? `<p>Dépôt : ${esc(gh.depot)}</p><div class="rang"><button class="
   }
   travailleur().catch(e => console.warn(e)); navigator.storage?.persist?.().catch(() => {});
   document.addEventListener('visibilitychange', () => { if (document.hidden) synchro(); else prochain(400); }); setInterval(() => { if (!document.hidden) synchro(); }, 60000);
+  /* Reprise après un incident : accueil d'abord, puis atelier en plan seul */
+  if (window.Bureau && /[?&]reprise=/.test(location.search)) { try { localStorage.removeItem('rc-vue'); } catch {} Bati.vue = 'plan'; history.replaceState(null, '', 'index.html'); setTimeout(() => toast('Le logiciel s’était arrêté. Vos chantiers sont là ; l’atelier s’ouvre en plan, la 3D reste disponible.'), 1500); }
   /* Commandes du menu du logiciel PC */
   window.Bureau?.menu(m => { if ($('#dlg').open) fermer(); if (m === 'bati' && !E.p) return toast('Ouvrez d’abord un chantier.'); if (/^(accueil|nouveau|syncMaintenant|sauvegarde|regl|bati)$/.test(m)) ACT[m]({}); });
   window.claude = { use: async n => ({ sample: analyse, downloads: telechargements })[n] || null };

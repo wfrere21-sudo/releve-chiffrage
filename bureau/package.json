@@ -1,7 +1,7 @@
 {
   "name": "releve-chiffrage-bureau",
   "productName": "Releve et chiffrage",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "depot": "wfrere21-sudo/releve-chiffrage",
   "description": "Relevé et chiffrage, version PC : bâtiment complet en 3D et implantation du matériel",
